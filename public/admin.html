@@ -21,10 +21,11 @@
     </div>
     <button class="btn" onclick="login()">Log in</button>
     <div id="loginError" class="error"></div>
-    <p class="hint">Default password is <code>admin</code> unless overridden by the ADMIN_PASSWORD environment variable at first boot. Change it below after logging in.</p>
+    <p class="hint">On first start the app uses the ADMIN_PASSWORD environment variable, or generates a random password and prints it once in the container log. Change it below after logging in (8 characters or more).</p>
   </div>
 
   <div id="adminPanel" style="display:none">
+    <div id="defaultPwWarning" class="error" style="display:none">This admin password is still the old default (<code>admin</code>). Change it below now.</div>
 
     <div class="panel">
       <h3>API Keys</h3>

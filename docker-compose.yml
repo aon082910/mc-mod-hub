@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   mc-mod-hub:
     build: .
@@ -16,5 +14,5 @@ services:
       # SESSION_SECRET is optional — omit it and the app generates and
       # persists a random one on first boot. Set it explicitly only if you
       # want to fix it yourself (e.g. sharing a secret across instances).
-      - ADMIN_PASSWORD=admin
+      # - ADMIN_PASSWORD=change-me-please   # optional; if unset a random one is printed once in the log
     restart: unless-stopped

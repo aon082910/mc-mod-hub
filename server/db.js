@@ -1,6 +1,7 @@
 const Database = require('better-sqlite3');
 const path = require('path');
 const crypto = require('crypto');
+const { hashPassword } = require('./services/password');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 const db = new Database(path.join(DATA_DIR, 'modhub.sqlite'));
@@ -44,20 +45,20 @@ const DEFAULTS = {
   enable_mods_folder: '0'
 };
 
-function hashPassword(pw) {
-  return crypto.createHash('sha256').update(pw).digest('hex');
-}
-
 function init() {
   const insert = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
   for (const [k, v] of Object.entries(DEFAULTS)) {
     insert.run(k, v);
   }
-  // If no admin password has ever been set, seed one from env or a default,
-  // so the admin portal is reachable on first boot.
+  // If no admin password has ever been set, seed one from ADMIN_PASSWORD, or generate a random one
+  // and print it once in the container log. There is no built-in default password.
   const current = getSetting('admin_password_hash');
   if (!current) {
-    const initialPw = process.env.ADMIN_PASSWORD || 'admin';
+    let initialPw = process.env.ADMIN_PASSWORD;
+    if (!initialPw) {
+      initialPw = crypto.randomBytes(9).toString('base64url');
+      console.log(`mc-mod-hub: first start. Admin password is: ${initialPw}  (change it in Admin Config; this is shown only once)`);
+    }
     setSetting('admin_password_hash', hashPassword(initialPw));
   }
 
@@ -90,4 +91,4 @@ function setSetting(key, value) {
 
 init();
 
-module.exports = { db, getSetting, getAllSettings, setSetting, hashPassword };
+module.exports = { db, getSetting, getAllSettings, setSetting };

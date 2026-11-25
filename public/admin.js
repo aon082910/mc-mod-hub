@@ -4,6 +4,7 @@ async function checkSession() {
   if (data.isAdmin) {
     document.getElementById('loginPanel').style.display = 'none';
     document.getElementById('adminPanel').style.display = 'block';
+    document.getElementById('defaultPwWarning').style.display = data.defaultPassword ? 'block' : 'none';
     loadSettings();
   } else {
     document.getElementById('loginPanel').style.display = 'block';

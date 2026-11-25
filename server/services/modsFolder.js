@@ -1,7 +1,7 @@
 const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
-const fetch = require('node-fetch');
+const { downloadToDir } = require('./safeDownload');
 
 // Mounted as a Docker volume — see the "Data"-style Path config in the
 // Unraid template. Left unmounted by default; enable_mods_folder gates the
@@ -29,23 +29,15 @@ async function readFile(filename) {
   return fsp.readFile(path.join(MODS_DIR, safeName));
 }
 
-// Only ever writes a basename inside MODS_DIR — filename is never trusted
-// as a path, so a crafted "../../etc/passwd"-style name can't escape the
-// mods folder.
+// Only ever writes a plain .jar basename inside MODS_DIR. The URL is checked (known mod hosts,
+// public addresses only, size cap) and the file is validated as a zip before it is renamed into place.
 async function downloadTo(filename, url) {
-  const safeName = path.basename(filename);
-  if (!safeName || safeName === '.' || safeName === '..') {
-    throw new Error('Invalid filename');
-  }
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Download failed: ${res.status}`);
-  const buffer = await res.buffer();
-  await fsp.writeFile(path.join(MODS_DIR, safeName), buffer);
-  return safeName;
+  return downloadToDir(MODS_DIR, filename, url);
 }
 
 async function deleteFile(filename) {
-  const safeName = path.basename(filename);
+  const safeName = path.basename(String(filename || ''));
+  if (!safeName.toLowerCase().endsWith('.jar')) return; // never delete anything but a jar
   try {
     await fsp.unlink(path.join(MODS_DIR, safeName));
   } catch (e) {

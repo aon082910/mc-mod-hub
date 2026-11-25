@@ -1,6 +1,26 @@
 const express = require('express');
 const router = express.Router();
-const { getAllSettings, setSetting, getSetting, hashPassword } = require('../db');
+const { getAllSettings, setSetting, getSetting } = require('../db');
+const { hashPassword, verifyPassword, isLegacyHash } = require('../services/password');
+
+const MIN_PASSWORD = 8;
+
+// Login throttle: 5 wrong passwords from one address locks it for 15 minutes.
+const fails = new Map();
+const MAX_FAILS = 5;
+const LOCK_MS = 15 * 60 * 1000;
+function lockedFor(ip) {
+  const f = fails.get(ip);
+  if (!f) return 0;
+  if (Date.now() - f.last > LOCK_MS) { fails.delete(ip); return 0; }
+  return f.count >= MAX_FAILS ? LOCK_MS - (Date.now() - f.last) : 0;
+}
+function noteFail(ip) {
+  const f = fails.get(ip) || { count: 0, last: 0 };
+  f.count += 1; f.last = Date.now();
+  fails.set(ip, f);
+  if (fails.size > 1000) for (const [k, v] of fails) if (Date.now() - v.last > LOCK_MS) fails.delete(k);
+}
 
 const PUBLIC_SETTINGS_ONLY_ON_LOGIN = ['admin_password_hash'];
 
@@ -12,11 +32,20 @@ function requireAuth(req, res, next) {
 router.post('/login', (req, res) => {
   const { password } = req.body || {};
   if (!password) return res.status(400).json({ error: 'Password required' });
-  const hash = hashPassword(password);
-  if (hash === getSetting('admin_password_hash')) {
-    req.session.isAdmin = true;
+  if (typeof password !== 'string' || password.length > 200) return res.status(400).json({ error: 'Password required' });
+  const wait = lockedFor(req.ip);
+  if (wait) {
+    res.set('Retry-After', String(Math.ceil(wait / 1000)));
+    return res.status(429).json({ error: 'Too many failed logins. Try again in a few minutes.' });
+  }
+  const stored = getSetting('admin_password_hash');
+  if (verifyPassword(password, stored)) {
+    fails.delete(req.ip);
+    if (isLegacyHash(stored)) setSetting('admin_password_hash', hashPassword(password)); // upgrade old SHA-256
+    req.session = { isAdmin: true }; // fresh session object on login
     return res.json({ ok: true });
   }
+  noteFail(req.ip);
   return res.status(401).json({ error: 'Incorrect password' });
 });
 
@@ -26,7 +55,10 @@ router.post('/logout', (req, res) => {
 });
 
 router.get('/session', (req, res) => {
-  res.json({ isAdmin: !!(req.session && req.session.isAdmin) });
+  const isAdmin = !!(req.session && req.session.isAdmin);
+  // Tell a logged-in admin when the password is still the old built-in default.
+  const defaultPassword = isAdmin && verifyPassword('admin', getSetting('admin_password_hash'));
+  res.json({ isAdmin, defaultPassword });
 });
 
 router.get('/settings', requireAuth, (req, res) => {
@@ -70,9 +102,10 @@ router.post('/settings', requireAuth, (req, res) => {
 
 router.post('/change-password', requireAuth, (req, res) => {
   const { newPassword } = req.body || {};
-  if (!newPassword || newPassword.length < 4) {
-    return res.status(400).json({ error: 'Password must be at least 4 characters' });
+  if (typeof newPassword !== 'string' || newPassword.length < MIN_PASSWORD || newPassword.length > 200) {
+    return res.status(400).json({ error: `Password must be at least ${MIN_PASSWORD} characters` });
   }
+  if (newPassword === 'admin') return res.status(400).json({ error: 'Choose a different password' });
   setSetting('admin_password_hash', hashPassword(newPassword));
   res.json({ ok: true });
 });

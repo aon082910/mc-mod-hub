@@ -4,7 +4,8 @@
   "description": "Self-hosted Minecraft mod/addon search hub with review-fake detection and YouTube link discovery",
   "main": "server/index.js",
   "scripts": {
-    "start": "node server/index.js"
+    "start": "node server/index.js",
+    "test": "node --test test/"
   },
   "dependencies": {
     "better-sqlite3": "^11.3.0",

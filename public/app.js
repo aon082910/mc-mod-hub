@@ -89,7 +89,7 @@ async function loadNotices(limit = NOTICE_LIMIT_DEFAULT) {
     el.innerHTML = data.items.map(item => `
       <div class="notice-item">
         <span class="notice-new-tag">NEW</span>
-        <a href="${item.pageUrl}" target="_blank" rel="noopener">${escapeHtml(item.title)}</a>
+        <a href="${safeUrl(item.pageUrl)}" target="_blank" rel="noopener">${escapeHtml(item.title)}</a>
         <span class="notice-source">· ${escapeHtml(item.source)}</span>
       </div>
     `).join('');
@@ -155,6 +155,7 @@ async function loadMyMods() {
     } else {
       el.innerHTML = '';
     }
+    installedItems = data.items;
     if (!data.items.length) {
       el.innerHTML += `<div class="empty">No .jar files found in ${escapeHtml(modsStatus.dir)}.</div>`;
       return;
@@ -169,7 +170,7 @@ async function loadMyMods() {
             <tr>
               <td>
                 <div class="name-cell">
-                  ${item.icon ? `<img src="${item.icon}" onerror="this.style.visibility='hidden'">` : ''}
+                  ${item.icon ? `<img src="${safeImg(item.icon)}" onerror="this.style.visibility='hidden'">` : ''}
                   <div>
                     <div class="title">${item.title ? escapeHtml(item.title) : escapeHtml(item.filename)}</div>
                     <div class="desc">${escapeHtml(item.filename)}</div>
@@ -180,7 +181,7 @@ async function loadMyMods() {
               <td>${item.installedVersion ? escapeHtml(item.installedVersion) : '—'}</td>
               <td>${item.latestVersion ? escapeHtml(item.latestVersion) : '—'}</td>
               <td>${modStatusBadge(item)}</td>
-              <td>${item.updateDownloadUrl ? `<button class="btn small" onclick='updateInstalledMod(${JSON.stringify(item).replace(/'/g, "&#39;")})'>Update</button>` : ''}</td>
+              <td>${item.updateDownloadUrl ? `<button class="btn small" onclick="updateInstalledMod(${i})">Update</button>` : ''}</td>
             </tr>
           `).join('')}
         </tbody>
@@ -198,7 +199,10 @@ function modStatusBadge(item) {
   return '<span class="hint">Unknown</span>';
 }
 
-async function updateInstalledMod(item) {
+let installedItems = [];
+async function updateInstalledMod(index) {
+  const item = installedItems[index];
+  if (!item) return;
   try {
     const res = await fetch('/api/mods/update', {
       method: 'POST',
@@ -419,7 +423,7 @@ function renderResultsTable() {
           <tr class="result-row" onclick="openDetail(${i})">
             <td>
               <div class="name-cell">
-                <img src="${r.icon || ''}" onerror="this.style.visibility='hidden'">
+                <img src="${safeImg(r.icon)}" onerror="this.style.visibility='hidden'">
                 <div>
                   <div class="title">${escapeHtml(r.title)}</div>
                   <div class="desc">${escapeHtml(r.description || '')}</div>
@@ -454,7 +458,7 @@ function renderOtherSites(q) {
   const el = document.getElementById('otherSites');
   if (!q) { el.innerHTML = ''; return; }
   el.innerHTML = '<span class="stat" style="align-self:center">Not aggregated (see admin config for why) — search directly:</span>' +
-    OTHER_SITES.map(s => `<a href="${s.url(q)}" target="_blank" rel="noopener">${escapeHtml(s.name)} ↗</a>`).join('');
+    OTHER_SITES.map(s => `<a href="${safeUrl(s.url(q))}" target="_blank" rel="noopener">${escapeHtml(s.name)} ↗</a>`).join('');
 }
 
 function openDetail(i) {
@@ -466,7 +470,7 @@ function openDetail(i) {
 
   const r = currentResult;
   document.getElementById('detailHeader').innerHTML = `
-    <img src="${r.icon || ''}" onerror="this.style.visibility='hidden'">
+    <img src="${safeImg(r.icon)}" onerror="this.style.visibility='hidden'">
     <div>
       <h2>${escapeHtml(r.title)}</h2>
       <p style="margin:0;color:var(--muted)">${r.description ? escapeHtml(r.description) : `<span class="hint">No description provided by ${escapeHtml(r.source)}</span>`}</p>
@@ -521,7 +525,7 @@ function loadOverview(r) {
         ${r.price != null ? metaRow('Price', r.price > 0 ? `$${r.price.toFixed(2)}` : 'Free') : ''}
         ${metaRow('Source', `<span class="source-tag ${sourceCssClass(r.source)}">${escapeHtml(r.source)}</span>`)}
       </div>
-      <a class="btn secondary" style="margin-top:12px" href="${r.pageUrl}" target="_blank" rel="noopener">Open full project page ↗</a>
+      <a class="btn secondary" style="margin-top:12px" href="${safeUrl(r.pageUrl)}" target="_blank" rel="noopener">Open full project page ↗</a>
     </div>
   `;
 }
@@ -563,8 +567,8 @@ function loadDownloads(r) {
     <div class="panel">
       <p>Direct project page and latest file, sourced from ${escapeHtml(r.source)}.</p>
       <p class="hint">Required edition: <b>${r.edition === 'bedrock' ? 'Minecraft Bedrock Edition' : 'Minecraft Java Edition'}</b>${r.gameVersions && r.gameVersions.length ? ` · Game version: <b>${r.gameVersions.map(escapeHtml).join(', ')}</b>` : ''}</p>
-      <a class="btn" href="${r.pageUrl}" target="_blank" rel="noopener">Open project page ↗</a>
-      ${r.downloadUrl ? `<a class="btn secondary" href="${r.downloadUrl}" target="_blank" rel="noopener" style="margin-left:8px">Direct file download ↗</a>` : ''}
+      <a class="btn" href="${safeUrl(r.pageUrl)}" target="_blank" rel="noopener">Open project page ↗</a>
+      ${r.downloadUrl ? `<a class="btn secondary" href="${safeUrl(r.downloadUrl)}" target="_blank" rel="noopener" style="margin-left:8px">Direct file download ↗</a>` : ''}
       ${canInstallToServer(r) ? `<button class="btn secondary" style="margin-left:8px" onclick="installToServer()">⬇ Install to my server</button>` : ''}
       <div id="installStatus" class="save-status"></div>
     </div>
@@ -611,7 +615,7 @@ async function loadReviews(r) {
       </div>
       ` + data.threads.map(t => `
         <div class="panel">
-          <p style="margin:0 0 8px"><a href="${t.permalink}" target="_blank" rel="noopener">${escapeHtml(t.title)}</a>
+          <p style="margin:0 0 8px"><a href="${safeUrl(t.permalink)}" target="_blank" rel="noopener">${escapeHtml(t.title)}</a>
             <span class="stat">${t.subreddit} · ${t.numComments} comments</span></p>
           ${(t.comments || []).length ? t.comments.map(c => `
             <div style="border-top:1px solid var(--border);padding:8px 0">
@@ -647,13 +651,13 @@ async function loadVideos(r) {
     }
     el.innerHTML = data.videos.map(v => `
       <div class="video-card">
-        <a href="${v.url}" target="_blank" rel="noopener"><img src="${v.thumbnail || ''}"></a>
+        <a href="${safeUrl(v.url)}" target="_blank" rel="noopener"><img src="${safeImg(v.thumbnail)}"></a>
         <div>
-          <p style="margin:0 0 4px"><a href="${v.url}" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none;font-weight:600">${escapeHtml(v.title)}</a></p>
+          <p style="margin:0 0 4px"><a href="${safeUrl(v.url)}" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none;font-weight:600">${escapeHtml(v.title)}</a></p>
           <p class="stat" style="margin:0 0 6px">${escapeHtml(v.channel)} · ${(v.viewCount || 0).toLocaleString()} views</p>
           <div>
             ${v.links.length
-              ? v.links.map(l => `<a class="link-chip ${l.knownModHost ? 'known' : ''}" href="${l.url}" target="_blank" rel="noopener">${l.knownModHost ? '✓ ' : ''}${escapeHtml(l.host || l.url)}</a>`).join('')
+              ? v.links.map(l => `<a class="link-chip ${l.knownModHost ? 'known' : ''}" href="${safeUrl(l.url)}" target="_blank" rel="noopener">${l.knownModHost ? '✓ ' : ''}${escapeHtml(l.host || l.url)}</a>`).join('')
               : '<span class="hint">No links found in description</span>'}
           </div>
         </div>
@@ -670,6 +674,16 @@ function sourceCssClass(source) {
 }
 
 function truncate(s, n) { return s && s.length > n ? s.slice(0, n) + '…' : (s || ''); }
+// URLs from scraped sites go into href/src. Allow only http(s), and escape for the attribute.
+function safeUrl(u) {
+  const t = String(u || '').trim();
+  return /^https?:\/\//i.test(t) ? escapeHtml(t) : '#';
+}
+function safeImg(u) {
+  const t = String(u || '').trim();
+  return /^https?:\/\//i.test(t) ? escapeHtml(t) : '';
+}
+
 function escapeHtml(s) {
   return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 }

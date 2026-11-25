@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require('path');
 const router = express.Router();
 const { getSetting } = require('../db');
 const { requireAuth } = require('./admin');
@@ -116,14 +117,12 @@ router.get('/mods/installed', requireAuth, async (req, res) => {
   }
 
   const filenames = await modsFolder.listJarFiles();
-  const fileBuffers = {};
   const sha1ByFile = {};
   const fingerprintByFile = {};
 
   for (const name of filenames) {
     try {
       const buf = await modsFolder.readFile(name);
-      fileBuffers[name] = buf;
       sha1ByFile[name] = sha1Hex(buf);
       fingerprintByFile[name] = curseforgeFingerprint(buf);
     } catch (e) {
@@ -285,7 +284,7 @@ router.post('/mods/install', requireAuth, async (req, res) => {
     }
     res.json({ ok: true, filename: saved });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.status(400).json({ error: e.message });
   }
 });
 
@@ -303,6 +302,10 @@ router.post('/mods/update', requireAuth, async (req, res) => {
     return res.status(400).json({ error: 'oldFilename, downloadUrl, and newFilename are required' });
   }
   try {
+    // The file being replaced must be a jar that is really in the mods folder.
+    if (!(await modsFolder.listJarFiles()).includes(path.basename(String(oldFilename)))) {
+      return res.status(400).json({ error: 'oldFilename is not a .jar in the mods folder' });
+    }
     // Carry the provenance row forward *before* the old file is deleted —
     // for Hangar/Spigot/GitHub matches this is what keeps My Mods able to
     // recognize the file again on the next scan instead of it silently

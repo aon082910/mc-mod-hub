@@ -27,7 +27,9 @@ docker run -d --name mc-mod-hub -p 8080:8080 \
 | Port | `8080` | Web UI |
 | `/data` | `/mnt/user/appdata/mc-mod-hub` | Database and saved keys |
 | `/mods` | none | Optional: your Minecraft server's mods folder |
-| `ADMIN_PASSWORD` | `admin` | First-login password. Change it right away |
+| `ADMIN_PASSWORD` | random | First-start admin password. If unset, a random one is printed once in the container log. 8 characters or more. Change it in Admin Config |
+| `TRUST_PROXY` | off | Set `1` behind a reverse proxy so the login lockout sees real client IPs |
+| `COOKIE_SECURE` | off | Set `1` when served over HTTPS |
 | `SESSION_SECRET` | auto | Optional |
 
 ## First run
