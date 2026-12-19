@@ -38,7 +38,7 @@ test('download guard: host allowlist, private addresses, file names', () => {
 });
 
 test('front end URL helpers refuse javascript: and escape quotes', () => {
-  const src = fs.readFileSync(path.join(root, 'public', 'app.js'), 'utf8');
+  const src = fs.readFileSync(path.join(root, 'public', 'app.js'), 'utf8').replace(/\r\n/g, '\n'); // a Windows checkout has CRLF
   const grab = (n) => {
     const a = src.indexOf(`function ${n}(`);
     return src.slice(a, src.indexOf('\n}\n', a) + 3);
