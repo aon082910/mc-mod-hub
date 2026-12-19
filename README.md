@@ -14,6 +14,8 @@ Image: [allornothing/mc-mod-hub](https://hub.docker.com/r/allornothing/mc-mod-hu
 
 **Unraid:** Copy `templates/mc-mod-hub.xml` into `/boot/config/plugins/dockerMan/templates-user/`, then Docker tab → Add Container and pick `mc-mod-hub`.
 
+The container starts as root, fixes ownership of `/data`, then runs as `PUID`/`PGID` (default 99/100). Your mods folder (`/mods`) is not changed, so that user must be able to write to it.
+
 **Docker:**
 
 ```bash
