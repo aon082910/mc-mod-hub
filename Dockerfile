@@ -3,7 +3,7 @@ FROM node:20-alpine
 WORKDIR /app
 
 # better-sqlite3 needs build tools to compile its native binding on alpine
-RUN apk add --no-cache python3 make g++
+RUN apk add --no-cache python3 make g++ su-exec
 
 COPY package*.json ./
 RUN npm ci --omit=dev
@@ -16,7 +16,15 @@ VOLUME ["/data"]
 
 ENV DATA_DIR=/data
 ENV PORT=8080
+ENV PUID=99 PGID=100
 
 EXPOSE 8080
 
+COPY docker/entrypoint.sh /entrypoint.sh
+RUN chmod 755 /entrypoint.sh
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
+ENTRYPOINT ["/entrypoint.sh"]
 CMD ["node", "server/index.js"]
