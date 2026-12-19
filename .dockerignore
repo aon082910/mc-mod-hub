@@ -1,0 +1,32 @@
+# Keep the build context to what the Dockerfile copies:
+# package*.json, server/, public/ and docker/entrypoint.sh.
+
+# Dependencies are installed inside the image (npm ci).
+node_modules/
+**/node_modules/
+
+# Local data: the SQLite database and session secret must never enter an image.
+data/
+*.sqlite
+*.sqlite-*
+.env
+.env.*
+
+# Git, CI and local tool files.
+.git/
+.github/
+.gitattributes
+.gitignore
+.claude/
+.mcp.json
+CLAUDE.md
+graphify-out/
+
+# Not needed in the image.
+test/
+templates/
+ca_profile.xml
+docker-compose.yml
+*.md
+*.log
+.DS_Store
