@@ -1,6 +1,6 @@
 {
   "name": "mc-mod-hub",
-  "version": "1.10.1",
+  "version": "1.11.0",
   "description": "Self-hosted Minecraft mod/addon search hub with review-fake detection and YouTube link discovery",
   "main": "server/index.js",
   "scripts": {
