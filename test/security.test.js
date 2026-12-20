@@ -154,6 +154,36 @@ test('upgrade: SHA-256 hash is kept and re-hashed, but "admin" and the ADMIN_PAS
   } finally { s.stop(); }
 });
 
+test('ADMIN_PASSWORD at every start: a matching password is cleared, another is kept (AoN Sign-In S-ACCT-5)', async () => {
+  let s = await boot({ portBase: PORTS });
+  const dataDir = s.dataDir;
+  let pw;
+  try { pw = await s.claim(); } finally { s.stop(); }
+  await new Promise((r) => setTimeout(r, 300));
+
+  // Another value: the password is kept, the log asks to remove the variable.
+  s = await boot({ portBase: PORTS, dataDir, env: { ADMIN_PASSWORD: newPassword() } });
+  try {
+    assert.match(s.log, /ADMIN_PASSWORD is set but no longer used/);
+    assert.doesNotMatch(s.log, /so it is cleared/);
+    assert.equal((await s.api('POST', '/api/admin/login', { username: USER, password: pw })).status, 200);
+  } finally { s.stop(); }
+  await new Promise((r) => setTimeout(r, 300));
+
+  // The same value: the password is cleared and the setup code claims the account again, but not with that value.
+  s = await boot({ portBase: PORTS, dataDir, env: { ADMIN_PASSWORD: pw } });
+  try {
+    assert.match(s.log, /was the ADMIN_PASSWORD value, so it is cleared/);
+    assert.ok(!s.log.includes(pw));
+    assert.equal((await s.api('POST', '/api/admin/login', { username: USER, password: pw })).status, 401);
+    const code = await s.waitForCode();
+    const r = await s.api('POST', '/api/admin/setup', { username: USER, code, password: pw, repeat: pw });
+    assert.equal(r.status, 400);
+    assert.match(r.json.error, /other than the ADMIN_PASSWORD value/);
+    await s.claim();
+  } finally { s.stop(); }
+});
+
 test('rate limit at 10, cross-site writes refused, install and update refuse bad input', async () => {
   const s = await boot({ portBase: PORTS });
   try {

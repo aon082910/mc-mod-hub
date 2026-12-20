@@ -1,4 +1,4 @@
-// AoN Sign-In Spec 1.0.2 behaviour of MC Mod Hub: who counts as local (cloudflared on the Unraid host
+// AoN Sign-In Spec 2.0.1 behaviour of MC Mod Hub: who counts as local (cloudflared on the Unraid host
 // must not), the setup code rules, reset-password, and a trusted reverse proxy.
 // Run with Node 22.12+: npm test. Ports 21000-21799.
 const test = require('node:test');
