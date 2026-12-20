@@ -2,16 +2,28 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="icon.svg">
 <title>MC Mod Hub — Admin</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header>
-  <h1>⚙ Admin Config</h1>
-  <a href="index.html">← Back to search</a>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="index.html">
+      <img src="icon.svg" alt="" width="28" height="28">
+      <span>MC Mod Hub</span>
+    </a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="index.html">Search</a>
+      <a href="admin.html" class="active">Admin config</a>
+    </nav>
+  </div>
 </header>
 
-<div class="container" style="max-width:640px">
+<div class="container">
+  <h1 class="page-title">Admin config</h1>
 
   <div id="loginPanel" class="panel" style="display:none">
     <h3>Admin sign-in</h3>
@@ -61,7 +73,7 @@
     <p class="hint">Signed in as <strong id="whoami"></strong>.</p>
 
     <div class="panel">
-      <h3>API Keys</h3>
+      <h3>API keys</h3>
       <div class="form-row">
         <label>CurseForge API key</label>
         <input type="text" id="curseforge_api_key" placeholder="Enter your CurseForge API key">
@@ -117,7 +129,7 @@
     </div>
 
     <div class="panel">
-      <h3>Server Integration</h3>
+      <h3>Server integration</h3>
       <div class="form-row checkbox"><input type="checkbox" id="enable_mods_folder"><label for="enable_mods_folder">Enable mods folder integration</label></div>
       <div class="hint">Lets you click "Install to my server" on a search result (Modrinth/CurseForge only) to download it straight into a mounted mods folder, and adds an Update Checker that scans installed .jar files by content hash (not filename) against Modrinth and CurseForge to flag outdated ones.</div>
       <div class="hint">Requires mounting your Minecraft server's mods folder into this container at <code>/mods</code> (see the Path config in the Unraid template, or add a volume manually). Toggling this on without that mount will show "not mounted" instead of doing anything destructive.</div>

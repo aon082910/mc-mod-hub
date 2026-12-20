@@ -50,8 +50,8 @@ async function loadCategories() {
     categories = [];
   }
 
-  const pillsHtml = ['<span class="category-pill active" data-key="" onclick="selectPill(this,\'\')">All</span>']
-    .concat(categories.map(c => `<span class="category-pill" data-key="${c.key}" onclick="selectPill(this,'${c.key}')">${c.icon} ${escapeHtml(c.label)}</span>`))
+  const pillsHtml = ['<button type="button" class="category-pill active" data-key="" onclick="selectPill(this,\'\')">All</button>']
+    .concat(categories.map(c => `<button type="button" class="category-pill" data-key="${c.key}" onclick="selectPill(this,'${c.key}')">${c.icon} ${escapeHtml(c.label)}</button>`))
     .join('');
   document.getElementById('categoryPills').innerHTML = pillsHtml;
 
@@ -88,7 +88,7 @@ async function loadNotices(limit = NOTICE_LIMIT_DEFAULT) {
     }
     el.innerHTML = data.items.map(item => `
       <div class="notice-item">
-        <span class="notice-new-tag">NEW</span>
+        <span class="notice-new-tag">New</span>
         <a href="${safeUrl(item.pageUrl)}" target="_blank" rel="noopener">${escapeHtml(item.title)}</a>
         <span class="notice-source">· ${escapeHtml(item.source)}</span>
       </div>

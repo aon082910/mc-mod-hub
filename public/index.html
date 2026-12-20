@@ -2,38 +2,38 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="icon.svg">
 <title>MC Mod Hub</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
-<div class="top-banner">
-  <div class="brand">
-    <span class="logo">🧱</span>
-    <div>
-      <h1>MC Mod Hub</h1>
-      <div class="tagline">Search Minecraft mods &amp; addons across multiple sites</div>
-    </div>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#" onclick="goHome();return false;">
+      <img src="icon.svg" alt="" width="28" height="28">
+      <span>MC Mod Hub</span>
+    </a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="#" class="active" onclick="goHome();return false;">Home</a>
+      <a href="#" onclick="scrollToCategories();return false;">Browse by category</a>
+      <a href="#" onclick="scrollToNotices();return false;">New posts</a>
+      <a href="#" onclick="openMyMods();return false;">My mods</a>
+    </nav>
+    <a class="btn secondary small" href="admin.html">Admin config</a>
   </div>
-  <nav>
-    <a href="admin.html">Admin config</a>
-  </nav>
-</div>
+</header>
 
 <div class="search-row">
-  <div id="categoryPills" class="category-pills"></div>
-  <div class="search-bar">
-    <input id="q" type="text" placeholder="Search for a mod or addon (e.g. Sodium, JEI, Applied Energistics)...">
-    <button onclick="doSearch()">Search</button>
+  <div class="wrap">
+    <div id="categoryPills" class="category-pills"></div>
+    <div class="search-bar">
+      <input id="q" type="text" placeholder="Search mods and add-ons across every site (e.g. Sodium, JEI, Applied Energistics)" aria-label="Search">
+      <button class="btn" onclick="doSearch()">Search</button>
+    </div>
   </div>
-</div>
-
-<div class="main-nav">
-  <a href="#" class="active" onclick="goHome();return false;">Home</a>
-  <a href="#" onclick="scrollToCategories();return false;">Browse by Category</a>
-  <a href="#" onclick="scrollToNotices();return false;">New Posts</a>
-  <a href="#" onclick="openMyMods();return false;">My Mods</a>
-  <a href="admin.html">Admin Config</a>
 </div>
 
 <div class="layout">
@@ -44,7 +44,7 @@
 
     <div id="homeView">
       <div class="notice-board" id="noticeBoardSection">
-        <h3>📢 Notice Board — Newly Posted</h3>
+        <h3>New posts</h3>
         <div id="noticeBox" class="notice-box">
           <div class="empty">Loading recent posts…</div>
         </div>
@@ -52,7 +52,7 @@
       </div>
 
       <div id="categorySection">
-        <h3 style="font-size:13px;color:var(--green-dark);text-transform:uppercase;letter-spacing:.04em;margin:0 0 8px">Browse by Category</h3>
+        <h3 class="section-title">Browse by category</h3>
         <div id="categoryGrid" class="category-grid"></div>
       </div>
     </div>
@@ -68,7 +68,7 @@
 
     <div id="myModsView" style="display:none">
       <div class="results-header">
-        <h2>My Mods — Update Checker</h2>
+        <h2>My mods: update checker</h2>
         <button class="btn small" onclick="loadMyMods()">↻ Rescan</button>
       </div>
       <div id="myModsContent"></div>
@@ -78,7 +78,7 @@
 
   <div class="sidebar">
     <div class="sidebar-box">
-      <h3>Quick Browse</h3>
+      <h3>Quick browse</h3>
       <ul id="sidebarCategories"></ul>
     </div>
     <div class="sidebar-box">
