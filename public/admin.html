@@ -14,18 +14,51 @@
 <div class="container" style="max-width:640px">
 
   <div id="loginPanel" class="panel" style="display:none">
-    <h3>Admin login</h3>
-    <div class="form-row">
-      <label>Password</label>
-      <input type="password" id="loginPassword">
-    </div>
-    <button class="btn" onclick="login()">Log in</button>
+    <h3>Admin sign-in</h3>
+    <form id="loginForm">
+      <div class="form-row">
+        <label for="loginUsername">Username</label>
+        <input type="text" id="loginUsername" autocomplete="username" autocapitalize="none" spellcheck="false">
+      </div>
+      <div class="form-row">
+        <label for="loginPassword">Password</label>
+        <input type="password" id="loginPassword" autocomplete="current-password">
+      </div>
+      <button class="btn" type="submit">Sign in</button>
+    </form>
     <div id="loginError" class="error"></div>
-    <p class="hint">On first start the app uses the ADMIN_PASSWORD environment variable, or generates a random password and prints it once in the container log. Change it below after logging in (8 characters or more).</p>
+    <p class="hint"><a href="#" id="showSetup">Set a password with a setup code</a> (first start, or after <code>reset-password</code>).</p>
+  </div>
+
+  <div id="setupPanel" class="panel" style="display:none">
+    <h3>Set a password with a setup code</h3>
+    <p class="hint">The setup code is in the container log (Unraid: Docker &gt; mc-mod-hub &gt; Logs). It works once, and only from your local network. The default username is <code>aon0829</code> unless <code>AUTH_USERNAME</code> is set.</p>
+    <p id="setupNotLocal" class="error" style="display:none">This page was not opened from your local network, so setup will be refused. Open it on your LAN address instead.</p>
+    <form id="setupForm">
+      <div class="form-row">
+        <label for="setupUsername">Username</label>
+        <input type="text" id="setupUsername" autocomplete="username" autocapitalize="none" spellcheck="false">
+      </div>
+      <div class="form-row">
+        <label for="setupCode">Setup code</label>
+        <input type="text" id="setupCode" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX">
+      </div>
+      <div class="form-row">
+        <label for="setupPassword">New password (12 characters or more)</label>
+        <input type="password" id="setupPassword" autocomplete="new-password">
+      </div>
+      <div class="form-row">
+        <label for="setupRepeat">Repeat the new password</label>
+        <input type="password" id="setupRepeat" autocomplete="new-password">
+      </div>
+      <button class="btn" type="submit">Set password and sign in</button>
+    </form>
+    <div id="setupError" class="error"></div>
+    <p class="hint"><a href="#" id="showLogin">Back to sign-in</a></p>
   </div>
 
   <div id="adminPanel" style="display:none">
-    <div id="defaultPwWarning" class="error" style="display:none">This admin password is still the old default (<code>admin</code>). Change it below now.</div>
+    <p class="hint">Signed in as <strong id="whoami"></strong>.</p>
 
     <div class="panel">
       <h3>API Keys</h3>
@@ -93,16 +126,28 @@
     </div>
 
     <div class="panel">
-      <h3>Change admin password</h3>
-      <div class="form-row">
-        <label>New password</label>
-        <input type="password" id="newPassword">
-      </div>
-      <button class="btn secondary" onclick="changePassword()">Update password</button>
+      <h3>Change password</h3>
+      <form id="pwForm">
+        <input type="text" autocomplete="username" id="pwUsername" hidden>
+        <div class="form-row">
+          <label for="currentPassword">Current password</label>
+          <input type="password" id="currentPassword" autocomplete="current-password">
+        </div>
+        <div class="form-row">
+          <label for="newPassword">New password (12 characters or more)</label>
+          <input type="password" id="newPassword" autocomplete="new-password">
+        </div>
+        <div class="form-row">
+          <label for="repeatPassword">Repeat the new password</label>
+          <input type="password" id="repeatPassword" autocomplete="new-password">
+        </div>
+        <button class="btn secondary" type="submit">Update password</button>
+      </form>
+      <div class="hint">Changing the password signs out every other browser.</div>
       <div id="pwStatus" class="save-status"></div>
     </div>
 
-    <button class="btn secondary" onclick="logout()">Log out</button>
+    <button class="btn secondary" onclick="logout()">Sign out</button>
   </div>
 
 </div>

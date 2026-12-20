@@ -11,8 +11,9 @@ services:
       # Minecraft server's actual mods folder.
       # - ./mods:/mods
     environment:
-      # SESSION_SECRET is optional — omit it and the app generates and
-      # persists a random one on first boot. Set it explicitly only if you
-      # want to fix it yourself (e.g. sharing a secret across instances).
-      # - ADMIN_PASSWORD=change-me-please   # optional; if unset a random one is printed once in the log
+      # Admin account name. No password ships with the app: the first password is set with the
+      # setup code printed in the container log (open /admin.html from your local network).
+      - AUTH_USERNAME=aon0829
+      # Optional: IPs or CIDRs of a reverse proxy that sends X-Forwarded-For.
+      # - TRUSTED_PROXIES=10.0.0.2
     restart: unless-stopped

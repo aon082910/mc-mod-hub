@@ -1,4 +1,4 @@
-FROM node:20-alpine
+FROM node:22-alpine
 
 WORKDIR /app
 
@@ -21,7 +21,9 @@ ENV PUID=99 PGID=100
 EXPOSE 8080
 
 COPY docker/entrypoint.sh /entrypoint.sh
-RUN chmod 755 /entrypoint.sh
+RUN chmod 755 /entrypoint.sh \
+ && printf '#!/bin/sh\nexec node /app/server/cli.js "$@"\n' > /usr/local/bin/mc-mod-hub \
+ && chmod 755 /usr/local/bin/mc-mod-hub
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"

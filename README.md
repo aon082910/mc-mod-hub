@@ -29,14 +29,34 @@ docker run -d --name mc-mod-hub -p 8080:8080 \
 | Port | `8080` | Web UI |
 | `/data` | `/mnt/user/appdata/mc-mod-hub` | Database and saved keys |
 | `/mods` | none | Optional: your Minecraft server's mods folder |
-| `ADMIN_PASSWORD` | random | First-start admin password. If unset, a random one is printed once in the container log. 8 characters or more. Change it in Admin Config |
-| `TRUST_PROXY` | off | Set `1` behind a reverse proxy so the login lockout sees real client IPs |
-| `COOKIE_SECURE` | off | Set `1` when served over HTTPS |
-| `SESSION_SECRET` | auto | Optional |
+| `AUTH_USERNAME` | `aon0829` | Name of the admin account, set on first start. Changing it later does not rename the account |
+| `TRUSTED_PROXIES` | empty | Comma list of IPs or CIDRs of a reverse proxy that sends `X-Forwarded-For`. Leave empty behind a Cloudflare tunnel unless you know cloudflared's address |
+| `CORS_ORIGINS` | empty | Extra full origins (`https://other.example`) allowed to make signed-in changes. Rarely needed |
+| `COOKIE_SECURE` | off | Set `1` to always mark the sign-in cookie `Secure` (HTTPS only). Without it the cookie is `Secure` when the request came over HTTPS |
+
+No password ships with the app. Sign-in follows the AoN Sign-In Spec 1.0.1: argon2id passwords (12 characters or more), sessions stored as hashes in the database (30 days at most), 10 failed tries per address and username per 15 minutes.
 
 ## First run
 
-Open `http://<unraid-ip>:8080/admin.html`, log in, and change the password. Then paste in a CurseForge key and a YouTube Data API key if you want those sources. Modrinth, Hangar, Spiget and most others need no key. Keys live in the database, so you can swap them anytime.
+1. Start the container and open its log (Unraid: Docker tab > mc-mod-hub > Logs). It shows a line like `first login setup code XXXX-XXXX-XXXX-XXXX`.
+2. From your local network, open `http://<unraid-ip>:8080/admin.html`. The page shows "Set a password with a setup code".
+3. Enter the username (`aon0829` unless you set `AUTH_USERNAME`), the code and a new password twice. The code works once. Five wrong codes make a new one in the log.
+4. Paste in a CurseForge key and a YouTube Data API key if you want those sources. Modrinth, Hangar, Spiget and most others need no key. Keys live in the database, so you can swap them anytime.
+
+Setup is refused from outside your local network. Requests that arrive through a Cloudflare tunnel or another proxy (they carry `X-Forwarded-For` or `Cf-Connecting-IP`) never count as local, even though they come from `127.0.0.1` or `172.17.x`. Signing in with a password works from anywhere.
+
+**Forgot the password?** Run `docker exec mc-mod-hub mc-mod-hub reset-password`. It clears the password and signs out every browser. Within a minute the container log shows a new setup code; use it as in step 3.
+
+## Upgrading from 1.11 or older
+
+Older versions had one shared admin password and no username. On the first start of this version:
+
+- The admin account `aon0829` (or `AUTH_USERNAME`) is created with your old password, so you sign in with username `aon0829` and the same password. It is re-hashed to argon2id at that sign-in.
+- If the old password was the old default `admin`, or is the value of the `ADMIN_PASSWORD` variable, it is not kept: the log shows a setup code instead (see First run).
+- `ADMIN_PASSWORD`, `SESSION_SECRET` and `TRUST_PROXY` are no longer read. The log warns while they are set; remove them from the container settings. Use `TRUSTED_PROXIES` in place of `TRUST_PROXY`.
+- Everyone is signed out once. Settings, API keys, sources and the mods folder are not changed.
+
+Back up `/mnt/user/appdata/mc-mod-hub` before upgrading. An older version started on the upgraded database cannot read the new password: it prints a new random admin password in its log instead.
 
 ## Help
 
