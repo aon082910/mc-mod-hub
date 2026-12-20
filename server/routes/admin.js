@@ -3,7 +3,7 @@ const router = express.Router();
 const { db, getAllSettings, setSetting } = require('../db');
 const { verifyStored } = require('../services/password');
 const {
-  signin, setup, limiter, unclaimedCount, ensureSetupCode, clientOf,
+  signin, setup, limiter, unclaimedCount, ensureSetupCode, clientOf, isOldPasswordVariable,
   startSession, endSession, endOtherSessions, logSignin,
 } = require('../signin');
 
@@ -29,7 +29,9 @@ router.use((req, res, next) => {
 function policyError(pw) {
   if (typeof pw !== 'string' || pw === '') return 'Password required';
   const err = checkPolicy(pw);
-  return err ? `Password: ${err.message}` : null;
+  if (err) return `Password: ${err.message}`;
+  if (isOldPasswordVariable(pw)) return 'Password: choose a password other than the ADMIN_PASSWORD value (remove that variable from the container settings)';
+  return null;
 }
 
 // What the admin page needs to know. Never includes the setup code (S-SETUP-3).

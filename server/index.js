@@ -8,7 +8,7 @@ const categoriesRoutes = require('./routes/categories');
 const noticesRoutes = require('./routes/notices');
 const modsRoutes = require('./routes/mods');
 const { router: adminRoutes } = require('./routes/admin');
-const { badProxies, ensureSetupCode, clientOf, sessionMiddleware, writeGuard } = require('./signin');
+const { badProxies, ensureSetupCode, clientOf, sessionMiddleware, writeGuard, checkOldPasswordVariable } = require('./signin');
 
 const app = express();
 const PORT = process.env.PORT || 8080;
@@ -69,7 +69,7 @@ module.exports = app;
 
 // Settings from 1.11 and older that are no longer read.
 const RETIRED = {
-  ADMIN_PASSWORD: 'Sign in as the AUTH_USERNAME account instead (first password: setup code in this log, or the old password if it was kept)',
+  ADMIN_PASSWORD: 'Sign in as the AUTH_USERNAME account instead (first password: setup code in this log, or the old password if it was kept). While it is set, a password equal to it is cleared at every start (AoN Sign-In S-ACCT-5)',
   SESSION_SECRET: 'sessions are stored in the database now',
   TRUST_PROXY: 'use TRUSTED_PROXIES (IPs or CIDRs of your reverse proxy) instead',
 };
@@ -79,8 +79,13 @@ if (require.main === module) {
     if (process.env[name]) console.log(`mc-mod-hub: ${name} is set but no longer used: ${why}. Remove it from the container settings.`);
   }
   if (badProxies.length) console.log(`mc-mod-hub: TRUSTED_PROXIES entries ignored (not an IP or CIDR): ${badProxies.join(', ')}`);
-  ensureSetupCode();
-  app.listen(PORT, () => {
-    console.log(`mc-mod-hub listening on port ${PORT}`);
+  checkOldPasswordVariable().then(() => {
+    ensureSetupCode();
+    app.listen(PORT, () => {
+      console.log(`mc-mod-hub listening on port ${PORT}`);
+    });
+  }, (err) => {
+    console.error('mc-mod-hub: could not check ADMIN_PASSWORD:', err);
+    process.exit(1);
   });
 }

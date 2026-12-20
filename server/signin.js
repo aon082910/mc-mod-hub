@@ -1,4 +1,4 @@
-// MC Mod Hub's use of the AoN Sign-In Spec 1.0.2 (vendored module in lib/aon-signin, rules in its SPEC.md).
+// MC Mod Hub's use of the AoN Sign-In Spec 2.0.1 (vendored module in lib/aon-signin, rules in its SPEC.md).
 // Everything about who is signed in lives here: trusted proxies, the first-login setup code, the
 // sign-in rate limit, sessions and the cross-site write check. Rule IDs (S-...) point at the spec.
 
@@ -80,6 +80,30 @@ function endSession(req, res) {
 }
 
 // S-SESS-4: a password change ends every other session of that user.
+// S-ACCT-5: ADMIN_PASSWORD (1.11 and older) was a plain-text password in the container settings. At every start
+// while it is set: if it still opens the admin account, that password is cleared (the setup code in the log claims
+// the account again) and sessions end; otherwise the account keeps its password. Either way the log says to remove
+// the variable. A new password is never made from it.
+async function checkOldPasswordVariable() {
+  const value = process.env.ADMIN_PASSWORD;
+  if (!value) return;
+  const { verifyStored } = require('./services/password');
+  const users = db.prepare("SELECT id, username, password_hash FROM users WHERE role = 'admin' AND password_hash != ''").all();
+  for (const u of users) {
+    if (!(await verifyStored(signin, value, u.password_hash)).ok) continue;
+    const r = db.prepare('UPDATE users SET password_hash = \'\' WHERE id = ? AND password_hash = ?').run(u.id, u.password_hash);
+    if (r.changes === 1) {
+      db.prepare('DELETE FROM sessions WHERE user_id = ?').run(u.id);
+      console.log(`mc-mod-hub: the password of "${u.username}" was the ADMIN_PASSWORD value, so it is cleared. Claim the account with the setup code in this log and remove ADMIN_PASSWORD from the container settings.`);
+    }
+  }
+}
+
+/** True when the password equals ADMIN_PASSWORD (S-ACCT-5: the next start would clear it again). */
+function isOldPasswordVariable(pw) {
+  return Boolean(process.env.ADMIN_PASSWORD) && pw === process.env.ADMIN_PASSWORD;
+}
+
 function endOtherSessions(userId, keepHash) {
   db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?').run(userId, keepHash || '');
 }
@@ -114,6 +138,8 @@ function logSignin(event, username, client, reason) {
 }
 
 module.exports = {
+  checkOldPasswordVariable,
+  isOldPasswordVariable,
   signin,
   proxies,
   badProxies,

@@ -34,7 +34,7 @@ docker run -d --name mc-mod-hub -p 8080:8080 \
 | `CORS_ORIGINS` | empty | Extra full origins (`https://other.example`) allowed to make signed-in changes. Rarely needed |
 | `COOKIE_SECURE` | off | Set `1` to always mark the sign-in cookie `Secure` (HTTPS only). Without it the cookie is `Secure` when the request came over HTTPS |
 
-No password ships with the app. Sign-in follows the AoN Sign-In Spec 1.0.2: argon2id passwords (12 characters or more), sessions stored as hashes in the database (30 days at most), 10 failed tries per address and username per 15 minutes.
+No password ships with the app. Sign-in follows the AoN Sign-In Spec 2.0.1: argon2id passwords (12 characters or more), sessions stored as hashes in the database (30 days at most), 10 failed tries per address and username per 15 minutes. Pages send `Referrer-Policy: same-origin`, so signed-in changes also work from a plain `http://<LAN address>`. The second step with an authenticator app and single sign-on of Spec 2.0 are not part of MC Mod Hub.
 
 ## First run
 
@@ -53,7 +53,8 @@ Older versions had one shared admin password and no username. On the first start
 
 - The admin account `aon0829` (or `AUTH_USERNAME`) is created with your old password, so you sign in with username `aon0829` and the same password. It is re-hashed to argon2id at that sign-in.
 - If the old password was the old default `admin`, or is the value of the `ADMIN_PASSWORD` variable, it is not kept: the log shows a setup code instead (see First run).
-- `ADMIN_PASSWORD`, `SESSION_SECRET` and `TRUST_PROXY` are no longer read. The log warns while they are set; remove them from the container settings. Use `TRUSTED_PROXIES` in place of `TRUST_PROXY`.
+- `ADMIN_PASSWORD`, `SESSION_SECRET` and `TRUST_PROXY` are no longer read as settings. The log warns while they are set; remove them from the container settings. Use `TRUSTED_PROXIES` in place of `TRUST_PROXY`.
+- While `ADMIN_PASSWORD` is set, every start checks it against the admin password. If they match, the password is cleared and the log shows a setup code (see First run), because anyone who can read the container settings could sign in. A password you changed is kept. The setup refuses the `ADMIN_PASSWORD` value as the new password.
 - Everyone is signed out once. Settings, API keys, sources and the mods folder are not changed.
 
 Back up `/mnt/user/appdata/mc-mod-hub` before upgrading. An older version started on the upgraded database cannot read the new password: it prints a new random admin password in its log instead.
