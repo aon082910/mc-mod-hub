@@ -1,36 +1,58 @@
 const crypto = require('crypto');
 
-// New hashes: "scrypt$<salt hex>$<hash hex>". Old installs stored a bare
-// unsalted SHA-256 hex digest (64 chars); those still verify, and the login
-// route upgrades them to scrypt on the next successful login.
-const KEYLEN = 64;
+// Password formats from MC Mod Hub 1.10 and 1.11, kept only so existing installs can migrate to the
+// AoN Sign-In Spec (argon2id, server/lib/aon-signin). New hashes are never made here.
+//
+//   "scrypt$<salt hex>$<hash hex>"   Node scryptSync defaults: N=16384 (ln=14), r=8, p=1, 64-byte key
+//   bare SHA-256 hex (64 chars)       unsalted, from versions before 1.10
+//
+// The scrypt format is converted to the spec's "$scrypt$ln=14,r=8,p=1$<salt>$<key>" string (S-PASS-2),
+// so the shared verify() reads it. Unsalted SHA-256 has no spec format: verifyStored() checks it here.
+// Both are re-hashed to argon2id at the next successful sign-in (S-PASS-3).
 
-function hashPassword(pw) {
-  const salt = crypto.randomBytes(16);
-  const hash = crypto.scryptSync(String(pw), salt, KEYLEN);
-  return `scrypt$${salt.toString('hex')}$${hash.toString('hex')}`;
-}
+const OLD_SCRYPT = /^scrypt\$([0-9a-f]+)\$([0-9a-f]+)$/;
+const SHA256_HEX = /^[0-9a-f]{64}$/;
 
-function isLegacyHash(stored) {
-  return /^[0-9a-f]{64}$/.test(stored || '');
+function isLegacySha256(stored) {
+  return SHA256_HEX.test(stored || '');
 }
 
 function safeEqual(a, b) {
-  const ba = Buffer.from(a);
-  const bb = Buffer.from(b);
-  return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-function verifyPassword(pw, stored) {
-  if (!stored) return false;
-  if (isLegacyHash(stored)) {
-    return safeEqual(crypto.createHash('sha256').update(String(pw)).digest('hex'), stored);
+// Synchronous check against an old-format hash. Used once, while migrating, to find passwords that
+// must not be carried over (the old default "admin", or the plain-text ADMIN_PASSWORD).
+function matchesOldHash(pw, stored) {
+  if (typeof pw !== 'string' || !stored) return false;
+  if (isLegacySha256(stored)) {
+    return safeEqual(crypto.createHash('sha256').update(pw).digest(), Buffer.from(stored, 'hex'));
   }
-  const parts = stored.split('$');
-  if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
-  const expected = Buffer.from(parts[2], 'hex');
-  const actual = crypto.scryptSync(String(pw), Buffer.from(parts[1], 'hex'), expected.length);
-  return crypto.timingSafeEqual(actual, expected);
+  const m = OLD_SCRYPT.exec(stored);
+  if (!m) return false;
+  const want = Buffer.from(m[2], 'hex');
+  if (want.length === 0) return false;
+  return safeEqual(crypto.scryptSync(pw, Buffer.from(m[1], 'hex'), want.length), want);
 }
 
-module.exports = { hashPassword, verifyPassword, isLegacyHash };
+const b64 = (buf) => buf.toString('base64').replace(/=+$/, '');
+
+// "scrypt$<salt hex>$<hash hex>" -> "$scrypt$ln=14,r=8,p=1$<salt b64>$<key b64>", or null.
+function toSpecScrypt(stored) {
+  const m = OLD_SCRYPT.exec(stored || '');
+  if (!m) return null;
+  return `$scrypt$ln=14,r=8,p=1$${b64(Buffer.from(m[1], 'hex'))}$${b64(Buffer.from(m[2], 'hex'))}`;
+}
+
+// Checks pw against a stored hash: anything the shared module reads, plus unsalted SHA-256.
+// Returns { ok, needsRehash } like signin.verify.
+async function verifyStored(signin, pw, stored) {
+  if (isLegacySha256(stored)) {
+    if (typeof pw !== 'string') return { ok: false, needsRehash: false };
+    const ok = safeEqual(crypto.createHash('sha256').update(pw).digest(), Buffer.from(stored, 'hex'));
+    return { ok, needsRehash: ok };
+  }
+  return signin.verify(pw, stored);
+}
+
+module.exports = { isLegacySha256, matchesOldHash, toSpecScrypt, verifyStored };

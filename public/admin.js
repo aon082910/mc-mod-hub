@@ -1,34 +1,78 @@
+// Every write sends JSON or X-AoN-Request: 1, so the server's cross-site check (AoN Sign-In S-CSRF-2)
+// accepts it even from browsers that send neither Origin nor Sec-Fetch-Site.
+async function postJson(url, body) {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-AoN-Request': '1' },
+    body: JSON.stringify(body || {})
+  });
+  let data = {};
+  try { data = await res.json(); } catch (e) { /* empty answer */ }
+  return { res, data };
+}
+
+const panels = ['loginPanel', 'setupPanel', 'adminPanel'];
+function show(id) {
+  for (const p of panels) document.getElementById(p).style.display = p === id ? 'block' : 'none';
+}
+
+let setupLocal = true;
+function showSetup() {
+  document.getElementById('setupNotLocal').style.display = setupLocal ? 'none' : 'block';
+  show('setupPanel');
+}
+
 async function checkSession() {
   const res = await fetch('/api/admin/session');
   const data = await res.json();
+  setupLocal = data.setupLocal;
   if (data.isAdmin) {
-    document.getElementById('loginPanel').style.display = 'none';
-    document.getElementById('adminPanel').style.display = 'block';
-    document.getElementById('defaultPwWarning').style.display = data.defaultPassword ? 'block' : 'none';
+    document.getElementById('whoami').textContent = data.username || '';
+    document.getElementById('pwUsername').value = data.username || '';
+    show('adminPanel');
     loadSettings();
+  } else if (data.setupPending) {
+    // The account has no password yet (first start, or after reset-password).
+    showSetup();
   } else {
-    document.getElementById('loginPanel').style.display = 'block';
-    document.getElementById('adminPanel').style.display = 'none';
+    show('loginPanel');
   }
 }
 
-async function login() {
-  const password = document.getElementById('loginPassword').value;
-  const res = await fetch('/api/admin/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ password })
+async function login(e) {
+  e.preventDefault();
+  const { res, data } = await postJson('/api/admin/login', {
+    username: document.getElementById('loginUsername').value.trim(),
+    password: document.getElementById('loginPassword').value
   });
-  const data = await res.json();
   if (res.ok) {
+    document.getElementById('loginPassword').value = '';
+    document.getElementById('loginError').textContent = '';
     checkSession();
   } else {
-    document.getElementById('loginError').textContent = data.error || 'Login failed';
+    document.getElementById('loginError').textContent = data.error || 'Sign-in failed';
+  }
+}
+
+async function setupAccount(e) {
+  e.preventDefault();
+  const { res, data } = await postJson('/api/admin/setup', {
+    username: document.getElementById('setupUsername').value.trim(),
+    code: document.getElementById('setupCode').value,
+    password: document.getElementById('setupPassword').value,
+    repeat: document.getElementById('setupRepeat').value
+  });
+  if (res.ok) {
+    for (const id of ['setupCode', 'setupPassword', 'setupRepeat']) document.getElementById(id).value = '';
+    document.getElementById('setupError').textContent = '';
+    checkSession();
+  } else {
+    document.getElementById('setupError').textContent = data.error || 'Setup failed';
   }
 }
 
 async function logout() {
-  await fetch('/api/admin/logout', { method: 'POST' });
+  await postJson('/api/admin/logout');
   checkSession();
 }
 
@@ -102,11 +146,7 @@ async function saveSettings() {
     cache_ttl_seconds: document.getElementById('cache_ttl_seconds').value,
     enable_mods_folder: document.getElementById('enable_mods_folder').checked ? '1' : '0'
   };
-  const res = await fetch('/api/admin/settings', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
-  });
+  const { res } = await postJson('/api/admin/settings', body);
   const status = document.getElementById('saveStatus');
   if (res.ok) {
     status.textContent = '✓ Saved';
@@ -119,25 +159,33 @@ async function saveSettings() {
   setTimeout(() => status.textContent = '', 3000);
 }
 
-async function changePassword() {
-  const newPassword = document.getElementById('newPassword').value;
-  const res = await fetch('/api/admin/change-password', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ newPassword })
-  });
-  const data = await res.json();
+async function changePassword(e) {
+  e.preventDefault();
   const status = document.getElementById('pwStatus');
+  const newPassword = document.getElementById('newPassword').value;
+  if (newPassword !== document.getElementById('repeatPassword').value) {
+    status.textContent = 'The two new passwords do not match';
+    status.style.color = 'var(--danger)';
+    return;
+  }
+  const { res, data } = await postJson('/api/admin/change-password', {
+    currentPassword: document.getElementById('currentPassword').value,
+    newPassword
+  });
   if (res.ok) {
     status.textContent = '✓ Password updated';
     status.style.color = 'var(--accent)';
-    document.getElementById('newPassword').value = '';
+    for (const id of ['currentPassword', 'newPassword', 'repeatPassword']) document.getElementById(id).value = '';
   } else {
     status.textContent = data.error || 'Failed';
     status.style.color = 'var(--danger)';
   }
-  setTimeout(() => status.textContent = '', 3000);
+  setTimeout(() => status.textContent = '', 4000);
 }
 
-document.getElementById('loginPassword').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+document.getElementById('loginForm').addEventListener('submit', login);
+document.getElementById('setupForm').addEventListener('submit', setupAccount);
+document.getElementById('pwForm').addEventListener('submit', changePassword);
+document.getElementById('showSetup').addEventListener('click', (e) => { e.preventDefault(); showSetup(); });
+document.getElementById('showLogin').addEventListener('click', (e) => { e.preventDefault(); show('loginPanel'); });
 checkSession();
