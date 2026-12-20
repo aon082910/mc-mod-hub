@@ -1,4 +1,4 @@
-// MC Mod Hub's use of the AoN Sign-In Spec 1.0.1 (vendored module in lib/aon-signin, rules in its SPEC.md).
+// MC Mod Hub's use of the AoN Sign-In Spec 1.0.2 (vendored module in lib/aon-signin, rules in its SPEC.md).
 // Everything about who is signed in lives here: trusted proxies, the first-login setup code, the
 // sign-in rate limit, sessions and the cross-site write check. Rule IDs (S-...) point at the spec.
 
