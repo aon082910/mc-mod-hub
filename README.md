@@ -30,11 +30,11 @@ docker run -d --name mc-mod-hub -p 8080:8080 \
 | `/data` | `/mnt/user/appdata/mc-mod-hub` | Database and saved keys |
 | `/mods` | none | Optional: your Minecraft server's mods folder |
 | `AUTH_USERNAME` | `aon0829` | Name of the admin account, set on first start. Changing it later does not rename the account |
-| `TRUSTED_PROXIES` | empty | Comma list of IPs or CIDRs of a reverse proxy that sends `X-Forwarded-For`. Leave empty behind a Cloudflare tunnel unless you know cloudflared's address |
+| `TRUSTED_PROXIES` | empty | Comma list of IPs or CIDRs of a reverse proxy that sends `X-Forwarded-For`. Set it when the app sits behind a tunnel or reverse proxy (see "Behind a tunnel or reverse proxy" below). Empty by default |
 | `CORS_ORIGINS` | empty | Extra full origins (`https://other.example`) allowed to make signed-in changes. Rarely needed |
 | `COOKIE_SECURE` | off | Set `1` to always mark the sign-in cookie `Secure` (HTTPS only). Without it the cookie is `Secure` when the request came over HTTPS |
 
-No password ships with the app. Sign-in follows the AoN Sign-In Spec 2.0.1: argon2id passwords (12 characters or more), sessions stored as hashes in the database (30 days at most), 10 failed tries per address and username per 15 minutes. Pages send `Referrer-Policy: same-origin`, so signed-in changes also work from a plain `http://<LAN address>`. The second step with an authenticator app and single sign-on of Spec 2.0 are not part of MC Mod Hub.
+No password ships with the app. Sign-in follows the AoN Sign-In Spec 2.1.0: argon2id passwords (12 characters or more), sessions stored as hashes in the database (30 days at most), 10 failed tries per address and username per 15 minutes, and 50 failed tries per address (over all usernames) per 15 minutes. Pages send `Referrer-Policy: same-origin`, so signed-in changes also work from a plain `http://<LAN address>`. The second step with an authenticator app and single sign-on of Spec 2.0 are not part of MC Mod Hub.
 
 ## First run
 
@@ -46,6 +46,12 @@ No password ships with the app. Sign-in follows the AoN Sign-In Spec 2.0.1: argo
 Setup is refused from outside your local network. Requests that arrive through a Cloudflare tunnel or another proxy (they carry `X-Forwarded-For` or `Cf-Connecting-IP`) never count as local, even though they come from `127.0.0.1` or `172.17.x`. Signing in with a password works from anywhere.
 
 **Forgot the password?** Run `docker exec mc-mod-hub mc-mod-hub reset-password`. It clears the password and signs out every browser. Within a minute the container log shows a new setup code; use it as in step 3.
+
+## Behind a tunnel or reverse proxy
+
+If MC Mod Hub is reached through a Cloudflare tunnel or any other reverse proxy, set `TRUSTED_PROXIES` to the address of that proxy (the address the app sees the proxy connecting from, for example `172.17.0.1` or `127.0.0.1` for cloudflared on the same host). The proxy must send the real visitor address in `X-Forwarded-For`.
+
+`TRUSTED_PROXIES` is empty by default (the Unraid template and `docker-compose.yml` do not set it). If you leave it empty behind a proxy, every visitor shares the proxy's address. Since Spec 2.1.0 (S-RATE-4), 50 failed sign-ins from one address in 15 minutes block that address for every username, also the owner, for up to 15 minutes. Behind a proxy that is not listed in `TRUSTED_PROXIES`, that means any 50 wrong passwords from anyone on the internet lock you out of signing in. Without a proxy (direct access on your local network) you do not need to set anything.
 
 ## Upgrading from 1.11 or older
 
