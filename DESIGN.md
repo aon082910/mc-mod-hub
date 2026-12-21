@@ -8,21 +8,21 @@ Read this before you change `public/styles.css`, `public/index.html`, `public/ad
 
 - A light gray page with rounded white cards that float on a soft shadow. No hard borders around cards.
 - A slim top bar: the name and icon on the left, a few plain links, and the account link on the right.
-- Content types (Mods, Resource packs, Shaders...) as a row of pills inside one rounded bar. The current pill is filled green with white text.
+- Content types (Mods, Resource packs, Shaders...) as a row of pills inside one rounded bar. The current pill is filled purple with white text.
 - One big rounded search box with a magnifier icon.
 - Results show the icon, a bold name, a gray description and small rounded tags.
-- One brand color: Modrinth green, for the main button, the current pill, links and focus. Everything else is gray.
+- One brand color: our own purple, for the main button, the current pill, links and focus. Everything else is gray.
 - Rounded shapes everywhere: 16px cards, 12px buttons and inputs, full pills for tags.
 - A dark theme that follows the system setting, close to Modrinth's own dark theme.
 
 What we change on purpose:
 
 - No Inter webfont. The app loads nothing from outside the container, so it asks for `Inter` first and falls back to system fonts.
-- Modrinth's green `#00af5c` with white text is 2.9:1, under WCAG AA. In light mode the button is `#00843f` (4.8:1) and green text is `#007a45` (4.6:1 on the page). In dark mode the button is Modrinth's `#1bd96a` with dark text (9.5:1).
+- Modrinth's green is not used. The main color is our own purple: `#7a3db8` with white text and `#7434b0` for purple text in light mode, `#c79bff` with dark text in dark mode. All pass WCAG AA.
 - The results stay a sortable table, because sorting and filtering across sources is the app's main feature. The table sits in a rounded card and its rows look like Modrinth's list rows.
 - Source tags (modrinth, curseforge...) are neutral gray pills with a small colored dot for the source, not colored text, so they read in both themes.
 - The old LimeTorrents-style gradient banner and dark green nav bar are gone.
-- No Modrinth logo or wording. MC Mod Hub keeps its own name and block icon.
+- No Modrinth logo, main color or wording. MC Mod Hub keeps its own name and block icon.
 
 ## Colors
 
@@ -36,10 +36,10 @@ What we change on purpose:
 | `--text` | `#2c2e31` | `#b0bac5` | Body text. |
 | `--heading` | `#1a1c1e` | `#ecf9fb` | Names, titles. |
 | `--muted` | `#5c6066` | `#96a0ab` | Descriptions, meta, table header text. 5.3:1 or more. |
-| `--brand` | `#00843f` | `#1bd96a` | Main button, current pill. |
+| `--brand` | `#7a3db8` | `#c79bff` | Main button, current pill. |
 | `--brand-ink` | `#ffffff` | `#16181c` | Text on `--brand`. |
-| `--link` | `#007a45` | `#1bd96a` | Links and green text. |
-| `--brand-soft` | `#e3f5ea` | `#1a3326` | Light green fill: "new" notices, chosen category tile. |
+| `--link` | `#7434b0` | `#c79bff` | Links and purple text. |
+| `--brand-soft` | `#f2e9fb` | `#33254a` | Light purple fill: "new" notices, chosen category tile. |
 | `--warn` | `#9a6400` | `#f0b44c` | Medium trust, notices that need a look. |
 | `--danger` | `#c0392b` | `#ff6b6b` | Errors, low trust, failed sources. |
 | `--shadow` | `0 1px 3px rgba(50,50,100,.1), 0 1px 2px rgba(50,50,100,.2)` | `0 1px 3px rgba(0,0,0,.4)` | Cards. Modrinth's card shadow. |
@@ -64,7 +64,7 @@ Edition tags: Java `#2255aa` on `#e3ecfb` (dark `#8ab4f8` on `#1d2a3f`), Bedrock
 
 - A card (`.panel`, `.sidebar-box`, `.detail-header`, `.filters-bar`, `.category-tile`, the results table) is `--surface`, 16px corners, `--shadow`, no border.
 - Card titles are plain bold text inside the card, not colored header bars.
-- The notice board is a card; a new item has a small green "New" pill.
+- The notice board is a card; a new item has a small purple "New" pill.
 
 ## Tables
 
@@ -97,5 +97,5 @@ Edition tags: Java `#2255aa` on `#e3ecfb` (dark `#8ab4f8` on `#1d2a3f`), Bedrock
 - Do not load webfonts, icons or scripts from outside the container.
 - Do not use gradients or colored header bars.
 - Do not use square corners on cards or buttons.
-- Do not put white text on the light green.
+- Do not put white text on the light purple.
 - Do not color whole source tags; use the dot.

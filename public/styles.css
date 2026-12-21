@@ -1,4 +1,4 @@
-/* MC Mod Hub. The look follows Modrinth's Discover pages; see DESIGN.md. */
+/* MC Mod Hub. The layout follows Modrinth's Discover pages, the colors are our own; see DESIGN.md. */
 :root {
   --bg: #ebebeb;
   --surface: #ffffff;
@@ -8,10 +8,10 @@
   --text: #2c2e31;
   --heading: #1a1c1e;
   --muted: #5c6066;
-  --brand: #00843f;
+  --brand: #7a3db8;
   --brand-ink: #ffffff;
-  --link: #007a45;
-  --brand-soft: #e3f5ea;
+  --link: #7434b0;
+  --brand-soft: #f2e9fb;
   --warn: #9a6400;
   --danger: #c0392b;
   --danger-soft: #fdeceb;
@@ -37,10 +37,10 @@
     --text: #b0bac5;
     --heading: #ecf9fb;
     --muted: #96a0ab;
-    --brand: #1bd96a;
+    --brand: #c79bff;
     --brand-ink: #16181c;
-    --link: #1bd96a;
-    --brand-soft: #1a3326;
+    --link: #c79bff;
+    --brand-soft: #33254a;
     --warn: #f0b44c;
     --danger: #ff6b6b;
     --danger-soft: #3a1d1f;
